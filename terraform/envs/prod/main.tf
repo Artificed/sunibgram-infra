@@ -11,3 +11,13 @@ module "vpc" {
 
   enable_nat_gateway = false
 }
+
+module "ec2_app" {
+  source = "../../modules/ec2-app"
+
+  project       = var.project
+  env           = "prod"
+  vpc_id        = module.vpc.vpc_id
+  subnet_id     = module.vpc.public_subnet_ids[0]
+  instance_type = var.app_instance_type
+}
