@@ -86,7 +86,7 @@ resource "aws_instance" "this" {
     #!/bin/bash
     set -euo pipefail
     dnf update -y
-    dnf install -y docker
+    dnf install -y docker git
     systemctl enable --now docker
     usermod -aG docker ec2-user
     mkdir -p /usr/local/lib/docker/cli-plugins
