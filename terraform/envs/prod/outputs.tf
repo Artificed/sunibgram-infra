@@ -50,3 +50,7 @@ output "media_bucket_names" {
 output "cloudfront_domain" {
   value = module.media_storage.cloudfront_domain
 }
+
+output "gha_deployer_role_arn" {
+  value = module.github_oidc.role_arn
+}
