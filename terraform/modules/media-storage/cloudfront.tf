@@ -1,5 +1,5 @@
 resource "aws_cloudfront_origin_access_control" "media" {
-  name                              = "${var.project}-media-dev-oac"
+  name                              = "${var.project}-media-${var.env}-oac"
   origin_access_control_origin_type = "s3"
   signing_behavior                  = "always"
   signing_protocol                  = "sigv4"
@@ -8,7 +8,7 @@ resource "aws_cloudfront_origin_access_control" "media" {
 resource "aws_cloudfront_distribution" "media" {
   enabled         = true
   is_ipv6_enabled = true
-  comment         = "${var.project} dev media"
+  comment         = "${var.project} ${var.env} media"
   price_class     = "PriceClass_200"
 
   origin {

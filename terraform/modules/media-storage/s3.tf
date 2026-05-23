@@ -4,7 +4,7 @@ locals {
 
 resource "aws_s3_bucket" "this" {
   for_each = local.buckets
-  bucket   = "${var.project}-${each.key}-dev"
+  bucket   = "${var.project}-${each.key}-${var.env}"
 }
 
 resource "aws_s3_bucket_public_access_block" "this" {
