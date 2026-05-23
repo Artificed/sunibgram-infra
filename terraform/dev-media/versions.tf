@@ -5,6 +5,14 @@ terraform {
       version = "~> 6.0"
     }
   }
+
+  backend "s3" {
+    bucket       = "sunibgram-tfstate"
+    key          = "dev-media/terraform.tfstate"
+    region       = "ap-southeast-3"
+    use_lockfile = true
+    encrypt      = true
+  }
 }
 
 provider "aws" {
