@@ -2,12 +2,12 @@
 
 set -euo pipefail
 
-REPO_URL="${REPO_URL:-https://github.com/Artificed/sunibgram-infra.git}"
+REPO_URL="${REPO_URL:-git@github.com:Artificed/sunibgram-infra.git}"
 REPO_DIR="/opt/sunibgram-infra"
 ETC_DIR="/etc/sunibgram"
 AWS_REGION="${AWS_REGION:-ap-southeast-3}"
 DOMAIN="${DOMAIN:-sunibgram.com}"
-LE_EMAIL="${LE_EMAIL:?LE_EMAIL env var required for Let's Encrypt registration}"
+LE_EMAIL="${LE_EMAIL:?LE_EMAIL env var required for LE registration}"
 ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
 ECR_REGISTRY="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
 
