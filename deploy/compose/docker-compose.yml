@@ -49,7 +49,16 @@ services:
     volumes:
       - certbot_certs:/etc/letsencrypt
       - certbot_www:/var/www/certbot
-    entrypoint: /bin/sh -c 'trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done'
+      - /var/run/docker.sock:/var/run/docker.sock
+    entrypoint: >
+      /bin/sh -c "apk add --no-cache docker-cli >/dev/null;
+      trap exit TERM;
+      while :; do
+        certbot renew --webroot -w /var/www/certbot
+          --deploy-hook 'docker kill -s HUP sunibgram-nginx-1'
+          --quiet;
+        sleep 12h & wait $${!};
+      done"
 
 volumes:
   redis_data:
