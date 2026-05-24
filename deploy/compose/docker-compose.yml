@@ -24,8 +24,6 @@ services:
   frontend:
     image: ${ECR_REGISTRY}/${FRONTEND_REPO}:${FRONTEND_TAG}
     restart: unless-stopped
-    env_file:
-      - /etc/sunibgram/frontend.env
     depends_on:
       - backend
 

@@ -47,6 +47,5 @@ mkdir -p "${ETC_DIR}"
 chmod 750 "${ETC_DIR}"
 
 write_env_file backend
-write_env_file frontend
 
 echo "==> SSM env fetch complete."

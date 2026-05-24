@@ -32,8 +32,9 @@ locals {
   }
 
   backend_unmanaged = {
-    "JWT_SECRET"      = "SecureString"
-    "CHAT_MASTER_KEY" = "SecureString"
+    "JWT_SECRET"       = "SecureString"
+    "CHAT_MASTER_KEY"  = "SecureString"
+    "OTP_HMAC_SECRET"  = "SecureString"
 
     "ADMIN_EMAIL"    = "String"
     "ADMIN_PASSWORD" = "SecureString"
@@ -50,10 +51,6 @@ locals {
     "OPENAI_API_KEY" = "SecureString"
   }
 
-  frontend_managed = {
-    "NEXT_PUBLIC_API_URL"    = { type = "String", value = "https://sunibgram.com" }
-    "NEXT_PUBLIC_SOCKET_URL" = { type = "String", value = "https://sunibgram.com" }
-  }
 }
 
 resource "aws_ssm_parameter" "backend_managed" {
@@ -74,14 +71,6 @@ resource "aws_ssm_parameter" "backend_unmanaged" {
   lifecycle {
     ignore_changes = [value]
   }
-}
-
-resource "aws_ssm_parameter" "frontend_managed" {
-  for_each = local.frontend_managed
-
-  name  = "${local.ssm_prefix}/frontend/${each.key}"
-  type  = each.value.type
-  value = each.value.value
 }
 
 data "aws_iam_policy_document" "ec2_ssm_read" {
