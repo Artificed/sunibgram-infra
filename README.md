@@ -8,48 +8,57 @@ Designed as a lean, production-oriented AWS deployment: single-host Docker Compo
 
 - **Cloud:** AWS (`ap-southeast-3` / Jakarta)
 - **IaC:** Terraform with S3 remote state
-- **Compute:** EC2 `t4g.small` (ARM64), Docker Compose
+- **Compute:** EC2, Docker Compose
 - **Data:** RDS Postgres (single-AZ, private subnet), S3 + CloudFront for media
 - **Edge:** Nginx in-container, Let's Encrypt via certbot (webroot + auto-renew)
 - **CI/CD:** GitHub Actions → ECR → SSM Run Command → `deploy.sh` on host
-- **Secrets:** SSM Parameter Store (SecureString), injected into containers at start
+- **Secrets:** SSM Parameter Store (SecureString), fetched by the host and injected into containers at start
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  user([User]) -->|HTTPS| nginx
+  user([User])
 
   subgraph aws[AWS ap-southeast-3]
     subgraph vpc[VPC 10.0.0.0/16]
+      direction LR
+
       subgraph pub[Public subnet]
-        subgraph ec2[EC2 t4g.small]
-          nginx[nginx + certbot]
+        subgraph ec2[EC2]
+          direction LR
+
+          nginx[Nginx + certbot]
           frontend[Next.js]
           backend[Go API]
           redis[(Redis)]
-          nginx --> frontend
-          nginx --> backend
-          backend --> redis
+          ops[Host scripts]
         end
       end
+
       subgraph priv[Private subnets]
         rds[(RDS Postgres)]
       end
-      backend --> rds
     end
 
-    s3[(Private S3 media bucket)]
     cf[CloudFront]
+    s3[(Private S3 media bucket)]
     ssm[SSM Parameter Store]
     ecr[(ECR)]
-
-    backend --> s3
-    backend -.reads at boot.-> ssm
-    cf --> s3
   end
 
-  user -.media.-> cf
+  user -->|HTTPS| nginx
+  user -.->|read media| cf
+
+  nginx --> frontend
+  nginx --> backend
+  backend --> redis
+  backend --> rds
+  backend -->|upload media| s3
+  cf --> s3
+  ops -.->|fetch reads config/secrets| ssm
+  ops -.->|writes backend.env| backend
+  ops -.->|deploy pulls images| ecr
 ```
 
 Everything app-facing runs in a single EC2 instance. The private subnets exist only for RDS; no NAT gateway, so nothing in them needs egress. CloudFront fronts the media bucket so media delivery does not go through the EC2 box.
@@ -60,24 +69,27 @@ Everything app-facing runs in a single EC2 instance. The private subnets exist o
 sequenceDiagram
   participant Dev
   participant GH as GitHub Actions
+  participant IAM as AWS IAM
   participant ECR
-  participant SSM as AWS SSM
+  participant SSM as SSM Run Command
   participant EC2
 
   Dev->>GH: push to main
   GH->>GH: paths-filter (backend/frontend)
-  GH->>ECR: docker buildx --platform=linux/arm64 + push :sha
+  GH->>IAM: AssumeRoleWithWebIdentity (OIDC)
+  GH->>ECR: build images, push changed with SHA tags
   GH->>SSM: SendCommand(deploy.sh BACKEND_TAG=… FRONTEND_TAG=…)
+  Note over GH,SSM: only changed services get a new tag. Unchanged services reuse tags from /etc/sunibgram/stack.env
   SSM->>EC2: exec on instance
-  EC2->>EC2: git pull infra
-  EC2->>ECR: docker pull :sha
+  EC2->>EC2: git pull infra deploy config
+  EC2->>ECR: docker compose pull resolved image tags
   EC2->>EC2: systemctl restart sunibgram.service
   GH->>SSM: poll until Success/Failed
 ```
 
 The EC2 host pulls the infra repo only for deployment scripts and Compose/runtime config; application code is deployed as immutable ECR images.
 
-OIDC, no static AWS keys in GitHub. Tags are immutable per-SHA (no `:latest`). Path-filtered builds skip work when only one side changed; the deploy job runs whenever either build succeeded.
+No static AWS keys in GitHub; the deploy role is assumed via OIDC, scoped to `repo:fortino22/sunibgram:ref:refs/heads/main`. Tags are immutable per-SHA (no `:latest`). When only one service changes, the workflow forwards only that tag and `deploy.sh` reuses the previously deployed tag from `/etc/sunibgram/stack.env` for the unchanged service, so the running stack is always a coherent pair.
 
 ## Layout
 
