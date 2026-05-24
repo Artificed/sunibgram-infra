@@ -20,21 +20,25 @@ sudo docker run --rm \
       -subj '/CN=localhost'
   "
 
-echo "==> Starting nginx with temporary cert"
-sudo docker compose up -d --no-deps nginx
+echo "==> Restarting nginx so it picks up the temporary cert"
+sudo docker compose up -d --force-recreate --no-deps nginx
 
-echo "==> Removing temporary cert directory inside the volume"
-sudo docker run --rm \
-  -v sunibgram_certbot_certs:/etc/letsencrypt \
-  alpine:3 rm -rf "/etc/letsencrypt/live/${DOMAIN}" \
-                   "/etc/letsencrypt/archive/${DOMAIN}" \
-                   "/etc/letsencrypt/renewal/${DOMAIN}.conf"
+echo "==> Waiting for nginx to serve port 80"
+for i in $(seq 1 30); do
+  if curl -fsS -o /dev/null http://localhost/.well-known/acme-challenge/ping 2>/dev/null \
+     || curl -fsS -o /dev/null -w "%{http_code}" http://localhost/ 2>/dev/null | grep -qE "^(200|301|404)$"; then
+    echo "nginx is up"
+    break
+  fi
+  sleep 2
+done
 
 echo "==> Requesting real cert from Let's Encrypt"
 sudo docker compose run --rm --entrypoint certbot certbot \
   certonly --webroot -w /var/www/certbot \
   --email "${LE_EMAIL}" \
   --agree-tos --no-eff-email \
+  --force-renewal \
   -d "${DOMAIN}"
 
 echo "==> Reloading nginx with real cert"
