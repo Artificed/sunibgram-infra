@@ -81,9 +81,9 @@ sequenceDiagram
   GH->>SSM: SendCommand(deploy.sh BACKEND_TAG=… FRONTEND_TAG=…)
   Note over GH,SSM: only changed services get a new tag. Unchanged services reuse tags from /etc/sunibgram/stack.env
   SSM->>EC2: exec on instance
-  EC2->>EC2: git pull infra deploy config
-  EC2->>ECR: docker compose pull resolved image tags
-  EC2->>EC2: systemctl restart sunibgram.service
+  EC2->>EC2: pull infra deploy config
+  EC2->>ECR: pull resolved image tags
+  EC2->>EC2: restart sunibgram ervice
   GH->>SSM: poll until Success/Failed
 ```
 
