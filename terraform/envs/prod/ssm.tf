@@ -32,9 +32,9 @@ locals {
   }
 
   frontend_managed = {
-    "NEXT_PUBLIC_API_URL"    = { type = "String", value = "http://localhost:8080" }
-    "NEXT_PUBLIC_SOCKET_URL" = { type = "String", value = "http://localhost:8080" }
-    "API_URL"                = { type = "String", value = "http://localhost:8080" }
+    "NEXT_PUBLIC_API_URL"    = { type = "String", value = "https://sunibgram.com" }
+    "NEXT_PUBLIC_SOCKET_URL" = { type = "String", value = "https://sunibgram.com" }
+    "API_URL"                = { type = "String", value = "http://backend:8080" }
   }
 
   backend_unmanaged = {
@@ -60,6 +60,11 @@ locals {
     "MIDTRANS_SERVER_KEY"  = "SecureString"
 
     "OPENAI_API_KEY" = "SecureString"
+
+    "FRONTEND_BASE_URL" = "String"
+    "DEEPSEEK_API_KEY"  = "SecureString"
+    "DEEPSEEK_BASE_URL" = "String"
+    "DEEPSEEK_MODEL"    = "String"
   }
 
   frontend_unmanaged = {
