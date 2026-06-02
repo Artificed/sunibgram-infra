@@ -4,6 +4,7 @@ set -euo pipefail
 
 ETC_DIR="/etc/sunibgram"
 COMPOSE_DIR="/opt/sunibgram-infra/deploy/compose"
+FETCH_ENV_SCRIPT="/opt/sunibgram-infra/scripts/fetch-ssm-env.sh"
 AWS_REGION="${AWS_REGION:-ap-southeast-3}"
 
 if [ -z "${BACKEND_TAG:-}" ] && [ -z "${FRONTEND_TAG:-}" ]; then
@@ -39,6 +40,9 @@ EOF
 echo "==> Pulling new images"
 cd "${COMPOSE_DIR}"
 sudo docker compose --env-file "${ETC_DIR}/stack.env" pull backend frontend
+
+echo "==> Refreshing app env vars from SSM"
+sudo "${FETCH_ENV_SCRIPT}"
 
 echo "==> Recreating containers"
 sudo systemctl restart sunibgram.service
