@@ -31,15 +31,26 @@ locals {
     "SMTP_PORT" = { type = "String", value = "587" }
   }
 
+  frontend_managed = {
+    "NEXT_PUBLIC_API_URL"    = { type = "String", value = "http://localhost:8080" }
+    "NEXT_PUBLIC_SOCKET_URL" = { type = "String", value = "http://localhost:8080" }
+    "API_URL"                = { type = "String", value = "http://localhost:8080" }
+  }
+
   backend_unmanaged = {
-    "JWT_SECRET"       = "SecureString"
-    "CHAT_MASTER_KEY"  = "SecureString"
-    "OTP_HMAC_SECRET"  = "SecureString"
+    "JWT_SECRET"      = "SecureString"
+    "CHAT_MASTER_KEY" = "SecureString"
+    "OTP_HMAC_SECRET" = "SecureString"
 
     "ADMIN_EMAIL"    = "String"
     "ADMIN_PASSWORD" = "SecureString"
     "ADMIN_NAME"     = "String"
     "ADMIN_USERNAME" = "String"
+
+    "AGENT_EMAIL"    = "String"
+    "AGENT_PASSWORD" = "SecureString"
+    "AGENT_NAME"     = "String"
+    "AGENT_USERNAME" = "String"
 
     "SMTP_USERNAME" = "String"
     "SMTP_PASSWORD" = "SecureString"
@@ -51,6 +62,9 @@ locals {
     "OPENAI_API_KEY" = "SecureString"
   }
 
+  frontend_unmanaged = {
+    "NEXT_PUBLIC_KLIPY_API_KEY" = "String"
+  }
 }
 
 resource "aws_ssm_parameter" "backend_managed" {
@@ -65,6 +79,26 @@ resource "aws_ssm_parameter" "backend_unmanaged" {
   for_each = local.backend_unmanaged
 
   name  = "${local.ssm_prefix}/backend/${each.key}"
+  type  = each.value
+  value = "TBD"
+
+  lifecycle {
+    ignore_changes = [value]
+  }
+}
+
+resource "aws_ssm_parameter" "frontend_managed" {
+  for_each = local.frontend_managed
+
+  name  = "${local.ssm_prefix}/frontend/${each.key}"
+  type  = each.value.type
+  value = each.value.value
+}
+
+resource "aws_ssm_parameter" "frontend_unmanaged" {
+  for_each = local.frontend_unmanaged
+
+  name  = "${local.ssm_prefix}/frontend/${each.key}"
   type  = each.value
   value = "TBD"
 
